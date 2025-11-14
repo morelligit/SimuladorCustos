@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Preços - EUROCHEM</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background-color: #f5f5f5; color: #333; }
+        .header { background-color: #003d7a; color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0066cc; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        #sidebarToggle { display: inline-flex; align-items: center; justify-content: center; width:36px; height:36px; background: transparent; border: none; color: white; cursor: pointer; font-size: 18px; margin-right: 6px; }
+        #sidebarToggle:focus { outline: 2px solid #fff; }
+        .logo { font-size: 18px; font-weight: bold; }
+        .header-title { font-size: 16px; }
+        .header-right { display: flex; gap: 30px; font-size: 11px; }
+        .main-container { display: flex; height: calc(100vh - 50px); }
+        .sidebar { width: 220px; background-color: white; border-right: 1px solid #ddd; padding: 15px; overflow-y: auto; transition: width 0.22s ease, transform 0.22s ease; }
+        .sidebar-section { margin-bottom: 15px; }
+        .sidebar-title { font-weight: bold; color: #003d7a; font-size: 12px; margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+        .sidebar-item { padding: 6px 0; font-size: 11px; cursor: pointer; color: #0066cc; }
+        .sidebar-item.active { font-weight: bold; color: #003d7a; background-color: #e6f0ff; padding: 6px 4px; }
+        .input-group { margin: 6px 0; }
+        .input-group label { display: block; font-size: 10px; font-weight: bold; margin-bottom: 2px; }
+        .input-group input, .input-group select { width: 100%; padding: 3px; font-size: 10px; border: 1px solid #ccc; border-radius: 2px; }
+        .content { flex: 1; display: flex; flex-direction: column; padding: 15px; overflow-y: auto; }
+        .content.fullwidth { padding-left: 20px; }
+        .products-section { background-color: white; border: 1px solid #ddd; margin-bottom: 15px; flex: 1; overflow: auto; }
+        .products-header { background-color: #f0f0f0; padding: 8px; border-bottom: 2px solid #003d7a; font-weight: bold; font-size: 11px; }
+        .products-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+        .products-table th { background-color: #003d7a; color: white; padding: 6px; text-align: center; font-weight: bold; border: 1px solid #999; }
+        .products-table td { padding: 6px; border: 1px solid #ddd; text-align: center; }
+        .products-table input { width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px; }
+        .totals-row { background-color: #003d7a; color: white; font-weight: bold; }
+        .bottom-panels { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-top: 15px; }
+        .panel { background-color: white; border: 1px solid #ddd; border-radius: 3px; padding: 12px; font-size: 10px; }
+        .panel-title { font-weight: bold; color: #003d7a; margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+        .panel-item { display: flex; justify-content: space-between; margin: 3px 0; }
+        .panel-value { background-color: #e6f0ff; padding: 2px 6px; border-radius: 2px; font-weight: bold; color: #003d7a; min-width: 50px; text-align: right; }
+        .panel-value.highlight { background-color: #003d7a; color: white; }
+        .auto-calc { background-color: #f0f0f0; padding: 8px; border-radius: 2px; margin: 8px 0; }
+        .auto-calc-title { font-weight: bold; color: #003d7a; font-size: 10px; margin-bottom: 6px; }
+        .calc-row { display: flex; justify-content: space-between; margin: 2px 0; font-size: 10px; }
+        #themeToggle { display: inline-flex; align-items: center; justify-content: center; width:36px; height:36px; background: transparent; border: none; color: white; cursor: pointer; font-size: 18px; }
+        #themeToggle:focus { outline: 2px solid #fff; }
+        /* Animations */
+        @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-100%); opacity: 0; } }
+        @keyframes slideIn { from { transform: translateX(-100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 0.4; } }
+        @keyframes fadeOut { from { opacity: 0.4; } to { opacity: 0; } }
+        /* Dark Theme */
+        body.dark-theme { background-color: #1e1e1e; color: #e0e0e0; }
+        body.dark-theme .sidebar { background-color: #2d2d2d; border-right-color: #444; }
+        body.dark-theme .sidebar-title { color: #87ceeb; border-bottom-color: #444; }
+        body.dark-theme .sidebar-item { color: #87ceeb; }
+        body.dark-theme .sidebar-item.active { color: #fff; background-color: #0066cc; }
+        body.dark-theme .content { background-color: #1e1e1e; }
+        body.dark-theme .products-section { background-color: #2d2d2d; border-color: #444; }
+        body.dark-theme .products-header { background-color: #1a1a1a; color: #e0e0e0; border-bottom-color: #0066cc; }
+        body.dark-theme .products-table td { border-color: #444; }
+        body.dark-theme .products-table input { background-color: #3a3a3a; color: #e0e0e0; border-color: #555; }
+        body.dark-theme .panel { background-color: #2d2d2d; border-color: #444; }
+        body.dark-theme .panel-title { color: #87ceeb; border-bottom-color: #444; }
+        body.dark-theme .panel-value { background-color: #0066cc; color: #fff; }
+        body.dark-theme .auto-calc { background-color: #1a1a1a; }
+        body.dark-theme .input-group input, body.dark-theme .input-group select { background-color: #3a3a3a; color: #e0e0e0; border-color: #555; }
+        /* Mobile behaviour */
+        .overlay { display: none; position: fixed; inset: 50px 0 0 0; background: rgba(0,0,0,0.4); z-index: 900; opacity: 0; transition: opacity 0.25s ease; }
+        .overlay.visible { display: block; opacity: 0.4; }
+        .sidebar.collapsed { width: 0; padding: 0; border: none; overflow: hidden; opacity: 0; pointer-events: none; }
+        @media (max-width: 900px) {
+            .sidebar { position: fixed; left: 0; top: 50px; bottom: 0; width: 260px; transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease; z-index: 1000; opacity: 0; }
+            .sidebar.open { transform: translateX(0); opacity: 1; animation: slideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+            .sidebar.collapsed { width: 260px; opacity: 1; pointer-events: auto; transform: translateX(-100%); padding: 15px; animation: slideOut 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+            .content { padding: 12px; }
+            .header { padding: 8px 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <button id="sidebarToggle" aria-label="Abrir/fechar menu">☰</button>
+            <div class="logo"><img src="/static/eurochem_logo.png" alt="EUROCHEM" style="height:40px; object-fit:contain;"></div>
+            <div class="header-title">Simulador de Preços</div>
+        </div>
+        <div class="header-right">
+            <button id="themeToggle" aria-label="Alternar tema" title="Tema">🌙</button>
+            <div>Atualização - <span id="headerDate"></span></div>
+            <div>Data Vigente - <span id="effectiveDate"></span></div>
+        </div>
+    </div>
+    
+    <div class="main-container">
+        <div class="overlay" id="sidebarOverlay" onclick="closeSidebarOnMobile()"></div>
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">Simulador</div>
+                <div class="sidebar-item active">Gerência de Vendas</div>
+                <div class="sidebar-item">Consultoria de Vendas</div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-title">Produtos</div>
+                <div id="productsList"></div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-title">Filtros</div>
+                <div class="input-group">
+                    <label>GV_PA</label>
+                    <input type="text" placeholder="Gerência">
+                </div>
+                <div class="input-group">
+                    <label>Empresa Produtora</label>
+                    <input type="text">
+                </div>
+                <div class="input-group">
+                    <label>Empresa Faturamento</label>
+                    <input type="text">
+                </div>
+                <div class="input-group">
+                    <label>Tipo de Vendedor</label>
+                    <select>
+                        <option value="">Selecione...</option>
+                        <option value="INTERNO">INTERNO</option>
+                        <option value="EXTERNO">EXTERNO</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="products-section">
+                <div class="products-header">Tabela de Produtos e Preços</div>
+                <table class="products-table">
+                    <thead>
+                        <tr>
+                            <th width="3%">#</th>
+                            <th width="6%">Código</th>
+                            <th width="5%">Granel</th>
+                            <th width="12%">Descrição</th>
+                            <th width="7%">Preço Fob</th>
+                            <th width="7%">Margem</th>
+                            <th width="7%">Frete</th>
+                            <th width="7%">Juros</th>
+                            <th width="7%">ICMS</th>
+                            <th width="8%">Preço Ton</th>
+                            <th width="7%">Volume</th>
+                            <th width="9%">Preço Simulado</th>
+                            <th width="9%">Nova Margem</th>
+                            <th width="7%">Comissão</th>
+                            <th width="7%">Margem Final</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsBody"></tbody>
+                </table>
+            </div>
+            
+            <div class="bottom-panels">
+                <div class="panel">
+                    <div class="panel-title">Preencher Dados Negociação</div>
+                    <div class="input-group"><label>Moeda</label><select><option value="BRL">BRL</option></select></div>
+                    <div class="input-group"><label>Dólar</label><input type="number" value="5.00" step="0.01"></div>
+                    <div class="input-group"><label>Fator Diário</label><input type="number" value="1.0" step="0.001"></div>
+                    <div class="input-group"><label>Frete Outbound</label><input type="number" value="0" step="0.01"></div>
+                    <div class="input-group"><label>UF Destino</label><input type="text" placeholder="SP"></div>
+                    <div class="input-group"><label>Condição Pagamento</label><select><option>À Vista</option></select></div>
+                    <div class="input-group"><label>Data Entrega</label><input type="date"></div>
+                    <div class="input-group"><label>Data Pagamento</label><input type="date"></div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">Composição Produto</div>
+                    <div class="input-group"><label>CODMATPRIMA</label><input type="text"></div>
+                    <div class="input-group"><label>MATERIA_PRIMA</label><input type="text"></div>
+                    <div class="input-group"><label>QTD (kg)</label><input type="number" value="0" step="0.01"></div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">Custos</div>
+                    <div class="panel-item"><span>CFR/Custo Rep.</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item"><span>Porto/AFRM</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item"><span>Demurrage</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item"><span>Frete Porto</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item"><span>% Segurança</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item"><span>Armazenagem</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item"><span>Variável Unidade</span><span class="panel-value">0,00</span></div>
+                    <div class="panel-item" style="font-weight: bold;">
+                        <span>CUSTO FINAL</span>
+                        <span class="panel-value highlight">0,00</span>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="auto-calc">
+                        <div class="auto-calc-title">Cálculo automático</div>
+                        <div class="calc-row"><span>Lista de Preços</span><span>#N/D</span></div>
+                        <div class="calc-row"><span>ICMS</span><span>#N/D</span></div>
+                        <div class="calc-row"><span>UF Origem</span><span>#N/D</span></div>
+                        <div class="calc-row"><span>Vencimento Lista</span><span>#N/D</span></div>
+                        <div class="calc-row"><span>Dias Juros</span><span>#N/D</span></div>
+                        <div class="calc-row"><span>Juros ao dia</span><span>#N/D</span></div>
+                        <div class="calc-row"><span>Dias Hedge</span><span>-45974</span></div>
+                        <div class="calc-row"><span>Dólar Final</span><span>0,00</span></div>
+                        <div class="calc-row"><span>Emissão</span><span id="emissaoContrato"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let allMateriais = [];
+        
+        function updateDescription(selectElement) {
+            const selectedValue = (selectElement.value || '').toString().trim();
+            const material = allMateriais.find(m => (m.Material || '').toString().trim() === selectedValue);
+            const row = selectElement.closest('tr');
+            const descriptionCell = row.querySelector('td:nth-child(4)');
+
+            if (material) {
+                // Preferir o campo de descrição curto retornado pelo backend
+                const descricao = material['Texto breve material'] || material['Texto breve'] || material['Descricao'] || material.Material || '';
+                descriptionCell.textContent = descricao;
+            } else {
+                descriptionCell.textContent = '';
+            }
+        }
+        
+        function populateProductsTable(materiais) {
+            allMateriais = materiais;
+            const tbody = document.getElementById('productsBody');
+            tbody.innerHTML = '';
+            
+            const optionsHtml = '<option value="">Selecione...</option>' + 
+                materiais.map(m => `<option value="${m.Material}">${m.Material}</option>`).join('');
+            
+            materiais.forEach((mat, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>
+                        <select onchange="updateDescription(this)" style="width: 100%; padding: 3px; font-size: 10px; border: 1px solid #ccc; border-radius: 2px;">
+                            ${optionsHtml}
+                        </select>
+                    </td>
+                    <td><input type="text" value="" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td class="panel-value">0,00</td>
+                    <td class="panel-value">0,00</td>
+                    <td><input type="number" step="0.01" value="0" style="width: 90%; padding: 2px; border: 1px solid #ccc; border-radius: 2px; font-size: 10px;"></td>
+                    <td class="panel-value">0,00</td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'totals-row';
+            totalRow.innerHTML = `
+                <td colspan="11" style="text-align: right; padding: 6px;">TOTAIS</td>
+                <td>0,00</td>
+                <td>0,00</td>
+                <td></td>
+                <td>0,00</td>
+            `;
+            tbody.appendChild(totalRow);
+        }
+        
+        function initializeDates() {
+            const today = new Date();
+            const day = String(today.getDate()).padStart(2, '0');
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const year = today.getFullYear();
+            const dateStr = `${day}/${month}/${year}`;
+            document.getElementById('headerDate').textContent = dateStr;
+            document.getElementById('effectiveDate').textContent = dateStr;
+            document.getElementById('emissaoContrato').textContent = dateStr;
+        }
+        
+        async function loadMaterials() {
+            try {
+                const response = await fetch('/materiais');
+                const materiais = await response.json();
+                
+                const productsList = document.getElementById('productsList');
+                productsList.innerHTML = '';
+                materiais.slice(0, 10).forEach((mat, index) => {
+                    const item = document.createElement('div');
+                    item.className = `sidebar-item ${index === 0 ? 'active' : ''}`;
+                    item.textContent = `Produto ${index + 1}`;
+                    productsList.appendChild(item);
+                });
+                
+                populateProductsTable(materiais.slice(0, 10));
+            } catch (error) {
+                console.error('Erro ao carregar materiais:', error);
+            }
+        }
+        
+        initializeDates();
+        loadMaterials();
+
+        // Sidebar toggle functions
+        const sidebar = document.querySelector('.sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        function closeSidebarOnMobile() {
+            if (window.innerWidth <= 900) {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('visible');
+            }
+        }
+
+        function toggleSidebar() {
+            if (window.innerWidth <= 900) {
+                const isOpen = sidebar.classList.toggle('open');
+                overlay.classList.toggle('visible', isOpen);
+            } else {
+                sidebar.classList.toggle('collapsed');
+                document.querySelector('.content').classList.toggle('fullwidth', sidebar.classList.contains('collapsed'));
+            }
+        }
+
+        if (sidebarToggle) sidebarToggle.addEventListener('click', toggleSidebar);
+
+        // Close mobile sidebar when resizing to large screens
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900) {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('visible');
+            }
+        });
+
+        // Theme toggle functionality
+        const themeToggle = document.getElementById('themeToggle');
+        const htmlElement = document.documentElement;
+
+        // Load saved theme preference
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        if (savedTheme === 'dark') {
+            document.body.classList.add('dark-theme');
+            themeToggle.textContent = '☀️';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDarkTheme = document.body.classList.toggle('dark-theme');
+            themeToggle.textContent = isDarkTheme ? '☀️' : '🌙';
+            localStorage.setItem('theme', isDarkTheme ? 'dark' : 'light');
+        });
+    </script>
+</body>
+</html>

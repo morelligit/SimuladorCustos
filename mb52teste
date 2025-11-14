@@ -1,0 +1,20 @@
+import pandas as pd
+import os
+
+DATA_FILE = r'C:\Users\bruno.morelli\OneDrive - EUROCHEM FERTILIZANTES TOCANTINS\COI - Dados - Documentos\1 - Extração SAP Hana\MB52\MB52.txt'
+
+print('Verificando existência do arquivo:')
+print(os.path.exists(DATA_FILE))
+
+if os.path.exists(DATA_FILE):
+    print('Tentando ler o arquivo...')
+    try:
+        df = pd.read_csv(DATA_FILE, delimiter='\t', encoding='utf-16-le', skiprows=2)
+        print('Leitura bem sucedida!')
+        print('Colunas:', df.columns.tolist())
+        print('Primeiras linhas:')
+        print(df.head())
+    except Exception as e:
+        print('Erro na leitura:', e)
+else:
+    print('Arquivo não encontrado.')

@@ -1,0 +1,56 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Teste Simples</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #2c3e50; color: white; }
+        button { padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Teste de Funcionalidade</h1>
+    
+    <button onclick="addRow()">Adicionar Linha</button>
+    
+    <table id="myTable">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Material</th>
+                <th>Quantidade</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <tr>
+                <td>1</td>
+                <td>Material Teste 1</td>
+                <td><input type="number"></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <script>
+        let rowCount = 1;
+        
+        function addRow() {
+            rowCount++;
+            const tableBody = document.getElementById('tableBody');
+            const newRow = document.createElement('tr');
+            
+            newRow.innerHTML = '<td>' + rowCount + '</td><td>Material Teste ' + rowCount + '</td><td><input type="number"></td>';
+            
+            tableBody.appendChild(newRow);
+            alert('Linha ' + rowCount + ' adicionada com sucesso!');
+        }
+        
+        // Teste inicial
+        console.log('Página carregada - script funcionando');
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM totalmente carregado');
+        });
+    </script>
+</body>
+</html>
